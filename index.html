@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OmniTV Store Admin Console</title>
+  <!-- Tailwind CSS & DaisyUI -->
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4.7.2/dist/full.min.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Main Grid Layout -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 min-h-screen">
+    
+    <!-- Sidebar Controls -->
+    <aside class="lg:col-span-3 bg-slate-900 border-r border-slate-800 p-6 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center gap-3 mb-8">
+          <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-lg shadow-indigo-600/30">
+            <i class="fa-solid fa-satellite-dish text-xl"></i>
+          </div>
+          <div>
+            <h1 class="text-xl font-black tracking-wider text-white">OMNITV <span class="text-indigo-500 text-xs font-bold uppercase px-2 py-0.5 border border-indigo-500/30 rounded bg-indigo-950/40">Admin</span></h1>
+            <p class="text-xs text-slate-500">Cloud Control Center</p>
+          </div>
+        </div>
+
+        <nav class="space-y-1">
+          <a href="#activations" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-600 text-white font-semibold transition-all shadow-lg shadow-indigo-600/20">
+            <i class="fa-solid fa-key text-md"></i>
+            <span>Device Activations</span>
+          </a>
+          <a href="#store-files" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium transition-all">
+            <i class="fa-solid fa-folder-open text-md"></i>
+            <span>Store Applications</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-6 border-t border-slate-800/80">
+        <div class="bg-slate-950/50 rounded-xl p-4 border border-slate-800/50">
+          <p class="text-xs text-slate-500 font-medium">Connected Service</p>
+          <div class="flex items-center gap-2 mt-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-xs font-mono font-bold text-slate-300 truncate max-w-[180px]">Google Sheets API</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Content -->
+    <main class="lg:col-span-9 p-8 space-y-10 overflow-y-auto max-h-screen">
+      
+      <!-- HEADER SUMMARY -->
+      <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800/60 pb-6">
+        <div>
+          <h2 class="text-3xl font-extrabold text-slate-100 tracking-tight">System Dashboard</h2>
+          <p class="text-slate-400 text-sm mt-1">Manage your active devices and app catalog instantly from the Google Sheets database.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <button onclick="fetchActivations(); fetchFiles();" class="btn btn-outline border-slate-800 text-slate-300 hover:bg-slate-900 hover:text-white px-5 rounded-xl">
+            <i class="fa-solid fa-rotate"></i> Refresh Data
+          </button>
+        </div>
+      </header>
+
+      <!-- SECTIONS -->
+      <div class="grid grid-cols-1 gap-10">
+        
+        <!-- SECTION 1: ACTIVATION CODES PANEL -->
+        <section id="activations" class="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 backdrop-blur-sm">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+            <div>
+              <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-key text-indigo-400"></i> Active Device Approvals
+              </h3>
+              <p class="text-xs text-slate-500">Enable or reject MAC address requests to grant/deny application access.</p>
+            </div>
+            
+            <!-- Quick Add / Search Activation Toggle Trigger -->
+            <button onclick="document.getElementById('activationFormModal').showModal()" class="btn btn-indigo bg-indigo-600 hover:bg-indigo-700 text-white border-0 px-5 rounded-xl shadow-lg shadow-indigo-600/10">
+              <i class="fa-solid fa-plus"></i> Add Device
+            </button>
+          </div>
+
+          <!-- Activations Table Container -->
+          <div class="overflow-x-auto w-full">
+            <table class="table w-full text-slate-200">
+              <thead>
+                <tr class="border-slate-800 text-slate-400">
+                  <th>MAC Address</th>
+                  <th>Device Info</th>
+                  <th>Status</th>
+                  <th>Expiration</th>
+                  <th class="text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="activationsTableBody">
+                <!-- Loaded dynamically -->
+                <tr>
+                  <td colspan="5" class="text-center py-8">
+                    <span class="loading loading-spinner loading-md text-indigo-500"></span>
+                    <p class="text-slate-500 mt-2">Loading activations from Google Sheets...</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- SECTION 2: FILE CATALOG PANELS -->
+        <section id="store-files" class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          
+          <!-- Column A: App Form (4 cols) -->
+          <div class="lg:col-span-5 bg-slate-900/40 border border-slate-800 rounded-2xl p-6 h-fit">
+            <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+              <i class="fa-solid fa-edit text-indigo-400"></i> App Details Creator
+            </h3>
+            
+            <form id="fileForm" onsubmit="saveFile(event)" class="space-y-4">
+              <input type="hidden" id="fileId" />
+
+              <div class="form-control">
+                <label class="label"><span class="label-text font-bold text-slate-300">Application Name</span></label>
+                <input type="text" id="fileName" placeholder="OmniStream Lite" class="input input-bordered w-full bg-slate-950 border-slate-800 text-white" required />
+              </div>
+
+              <div class="form-control">
+                <label class="label"><span class="label-text font-bold text-slate-300">Library Code</span></label>
+                <input type="text" id="fileLibraryCode" placeholder="OMNITV" list="libraryCodes" class="input input-bordered w-full bg-slate-950 border-slate-800 text-white font-mono" required />
+                <datalist id="libraryCodes">
+                  <option value="108435E6"></option>
+                  <option value="OMNITV"></option>
+                  <option value="OMNIADUL"></option>
+                  <option value="OMINIPHN"></option>
+                  <option value="OMNIDRAM"></option>
+                </datalist>
+              </div>
+
+              <div class="form-control">
+                <label class="label"><span class="label-text font-bold text-slate-300">Direct App Link (APK URL)</span></label>
+                <input type="url" id="fileUrl" placeholder="https://example.com/app.apk" class="input input-bordered w-full bg-slate-950 border-slate-800 text-white font-mono" required />
+              </div>
+
+              <div class="form-control">
+                <label class="label"><span class="label-text font-bold text-slate-300">Icon Logo URL (Optional)</span></label>
+                <input type="url" id="fileLogo" placeholder="https://example.com/logo.png" class="input input-bordered w-full bg-slate-950 border-slate-800 text-white font-mono" />
+              </div>
+
+              <div class="form-control">
+                <label class="label"><span class="label-text font-bold text-slate-300">Estimated Size (in Bytes)</span></label>
+                <input type="number" id="fileSize" placeholder="15200000 (15 MB)" class="input input-bordered w-full bg-slate-950 border-slate-800 text-white" value="15000000" />
+              </div>
+
+              <div class="form-control">
+                <label class="label"><span class="label-text font-bold text-slate-300">Description (Bengali/English)</span></label>
+                <textarea id="fileDescription" placeholder="🚀 OmniStream Lite: ছোট ডিভাইসে বড় বিনোদন! অতি দ্রুত লাইভ ও ডিমান্ড কন্টেন্ট..." class="textarea textarea-bordered w-full bg-slate-950 border-slate-800 text-white h-24" required></textarea>
+              </div>
+
+              <div class="form-control">
+                <label class="label"><span class="label-text font-bold text-slate-300">Tutorial Video Link (Optional)</span></label>
+                <input type="url" id="fileTutorial" placeholder="https://youtube.com/watch?v=..." class="input input-bordered w-full bg-slate-950 border-slate-800 text-white" />
+              </div>
+
+              <div class="flex gap-2 pt-2">
+                <button type="submit" class="btn btn-indigo bg-indigo-600 hover:bg-indigo-700 text-white border-0 flex-1 rounded-xl">
+                  <i class="fa-solid fa-save"></i> Save Application
+                </button>
+                <button type="button" onclick="clearFileForm()" class="btn btn-outline border-slate-800 text-slate-400 hover:bg-slate-900 rounded-xl">Clear</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Column B: App List Table (7 cols) -->
+          <div class="lg:col-span-7 bg-slate-900/40 border border-slate-800 rounded-2xl p-6">
+            <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+              <i class="fa-solid fa-boxes-stacked text-indigo-400"></i> Store Library Catalog
+            </h3>
+            
+            <!-- Table Container -->
+            <div class="overflow-x-auto w-full">
+              <table class="table w-full text-slate-200">
+                <thead>
+                  <tr class="border-slate-800 text-slate-400">
+                    <th>App File details</th>
+                    <th>File Size</th>
+                    <th class="text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="filesTableBody">
+                  <!-- Loaded dynamically -->
+                  <tr>
+                    <td colspan="3" class="text-center py-8">
+                      <span class="loading loading-spinner loading-md text-indigo-500"></span>
+                      <p class="text-slate-500 mt-2">Loading store files from Google Sheets...</p>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- DIALOG MODAL FOR QUICK NEW/EDIT ACTIVATION -->
+  <dialog id="activationFormModal" class="modal bg-slate-950/80 backdrop-blur-md">
+    <div class="modal-box bg-slate-900 border border-slate-800 text-slate-100 max-w-md rounded-2xl p-6">
+      <h3 class="text-xl font-extrabold text-white mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-key text-indigo-400"></i> Manage Activation
+      </h3>
+      
+      <form id="activationForm" onsubmit="saveActivation(event)" class="space-y-4">
+        <div class="form-control">
+          <label class="label"><span class="label-text font-bold text-slate-300">Device MAC Address</span></label>
+          <input type="text" id="actMac" placeholder="AA:BB:CC:DD:EE:FF" class="input input-bordered w-full bg-slate-950 border-slate-800 font-mono text-indigo-400 font-bold" required />
+        </div>
+
+        <div class="form-control">
+          <label class="label"><span class="label-text font-bold text-slate-300">Approval Status</span></label>
+          <select id="actStatus" class="select select-bordered w-full bg-slate-950 border-slate-800 text-white" onchange="toggleApprovalCheckbox(this.value)">
+            <option value="Active">Active (Approved)</option>
+            <option value="Pending">Pending Evaluation</option>
+            <option value="Inactive">Inactive / Suspended</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </div>
+
+        <div class="form-control flex-row items-center gap-3 pt-2">
+          <input type="checkbox" id="actIsApproved" class="checkbox checkbox-primary bg-slate-950 border-slate-800" checked />
+          <span class="text-sm font-medium text-slate-300">Mark approved on device check</span>
+        </div>
+
+        <div class="form-control">
+          <label class="label"><span class="label-text font-bold text-slate-300">Device Description Name</span></label>
+          <input type="text" id="actDeviceName" placeholder="My Android Smart TV" class="input input-bordered w-full bg-slate-950 border-slate-800 text-slate-300" />
+        </div>
+
+        <div class="form-control">
+          <label class="label"><span class="label-text font-bold text-slate-300">Expiration Info</span></label>
+          <input type="text" id="actExpiry" placeholder="Permanent" class="input input-bordered w-full bg-slate-950 border-slate-800 text-slate-300" value="Permanent" />
+        </div>
+
+        <div class="modal-action flex gap-2 pt-2">
+          <button type="submit" class="btn btn-indigo bg-indigo-600 hover:bg-indigo-700 text-white border-0 flex-1 rounded-xl">Save Changes</button>
+          <button type="button" onclick="document.getElementById('activationFormModal').close()" class="btn btn-outline border-slate-800 text-slate-400 hover:bg-slate-950 rounded-xl">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Script link -->
+  <script src="script.js"></script>
+</body>
+</html>
